@@ -10,4 +10,5 @@ Node* createNode(const char *word);
 void append(Node **head, const char *word);
 void freeList(Node *head);
 
+void printList(const Node *head);
 #endif

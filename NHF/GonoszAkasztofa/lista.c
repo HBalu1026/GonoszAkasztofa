@@ -37,3 +37,18 @@ void freeList(Node *head) {
         current = next;
     }
 }
+
+void printList(const Node *head) {
+    const Node *current = head;
+
+    if (current == NULL) {
+        printf("A lista üres.\n");
+        return;
+    }
+
+    printf("Beolvasott szavak:\n");
+    while (current != NULL) {
+        printf("%s\n", current->word);
+        current = current->next;
+    }
+}
