@@ -4,6 +4,6 @@
 #include "lista.h"
 
 // Szavak beolvasása fájlból és a listába töltése
-void loadWordsFromFile(Node **head, const char *filename);
+void loadWordsFromFile(Node **head, const char *filename, int wordLen);
 
 #endif

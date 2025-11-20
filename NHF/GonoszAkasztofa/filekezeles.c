@@ -3,7 +3,7 @@
 #include <string.h>
 #include "filekezeles.h"
 
-void loadWordsFromFile(Node **head, const char *filename) {
+void loadWordsFromFile(Node **head, const char *filename, int wordLen) {
     FILE *file = fopen(filename, "r");
     if (!file) {
         perror("Nem sikerült megnyitni a fájlt");
@@ -12,8 +12,8 @@ void loadWordsFromFile(Node **head, const char *filename) {
 
     char buffer[256];
     while (fgets(buffer, sizeof(buffer), file)) {
-        buffer[strcspn(buffer, "\n")] = '\0';  // Újsor eltávolítása
-        if (strlen(buffer) > 0)
+        buffer[strcspn(buffer, "\n")] = '\0';
+        if (strlen(buffer) == (size_t)wordLen)
             append(head, buffer);
     }
 
