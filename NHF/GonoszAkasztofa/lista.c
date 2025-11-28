@@ -52,3 +52,29 @@ void printList(const Node *head) {
         current = current->next;
     }
 }
+
+void removeWordsContainingChar(Node **head, char ch) {
+    if (head == NULL || *head == NULL) return;
+
+    Node *current = *head;
+    Node *prev = NULL;
+
+    while (current != NULL) {
+        if (strchr(current->word, ch) != NULL) {
+            Node *toDelete = current;
+            if (prev == NULL) {
+                // deleting head
+                *head = current->next;
+                current = *head;
+            } else {
+                prev->next = current->next;
+                current = prev->next;
+            }
+            free(toDelete->word);
+            free(toDelete);
+        } else {
+            prev = current;
+            current = current->next;
+        }
+    }
+}

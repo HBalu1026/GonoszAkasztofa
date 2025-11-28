@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include "lista.h"
 #include "filekezeles.h"
+#include "tippeles.h"
 #include <string.h>
 #include <ctype.h>
 
@@ -50,71 +51,8 @@ int main() {
         system("clear");
     #endif
 
-    start_display:   // ide ugrunk vissza frissítés után
-
-    /* Elérhető betűk kiírása */
-    printf("Elérhető betűk: ");
-    for (int i = 0; i < 26; i++) {
-        if (available[i] != 0)
-            printf("%c ", available[i]);
-    }
-    printf("\n");
-
-    /* Már tippelt / nem elérhető betűk */
-    printf("Már tippelt betűk: ");
-    for (int i = 0; i < 26; i++) {
-        if (notavailable[i] != 0)
-            printf("%c ", notavailable[i]);
-    }
-    printf("\n\n");
-
-    /* '_' karakterek kiírása */
-    for (int i = 0; i < wordLen; i++) {
-        printf("_");
-    }
-    printf("\n\n");
-
-    /* --- Betű bekérése --- */
-    char guess;
-    int valid = 0;
-
-    do {
-        printf("Adj meg egy betűt az elérhető listából: ");
-
-        // whitespace-ek átugrása
-        do {
-            guess = getchar();
-        } while (isspace(guess));
-
-        guess = tolower(guess);
-
-        // Ellenőrzés
-        for (int i = 0; i < 26; i++) {
-            if (available[i] == guess) {
-                valid = 1;
-
-                // Áthelyezés a már tippelt listába
-                notavailable[i] = guess;
-                available[i] = 0;
-                break;
-            }
-        }
-
-        if (!valid) {
-            printf("Ez a betű nem elérhető. Próbáld újra!\n");
-        }
-
-    } while (!valid);
-
-    /* Konzol törlése újra */
-    #ifdef _WIN32
-        system("cls");
-    #else
-        system("clear");
-    #endif
-
-    /* Újra kiírás a frissített tömbökkel */
-    goto start_display;
+    /* Start guess loop (moves display/input logic into guess.c) */
+    guess_loop(&head, available, notavailable, wordLen);
 
 
 
@@ -123,7 +61,6 @@ int main() {
 
 
 
-    //printList(head);
     freeList(head);
     return 0;
 }
