@@ -8,7 +8,7 @@
 #include <string.h>
 #include <ctype.h>
 
-/* Temporaries used when loading a saved game before entering main loop */
+/* Ideiglenes változók, amelyeket mentett játék betöltésekor használunk a fő ciklus indítása előtt */
 static char *s_loaded_revealed = NULL;
 static Node *s_loaded_head = NULL;
 static int s_init_case = 0;
@@ -45,7 +45,7 @@ int main() {
                               'n','o','p','q','r','s','t','u','v','w','x','y','z'};
         char notavailable[26] = {0};
 
-        /* Ask for dictionary choice: 0=info, 1=magyar, 2=angol, 3=betoltott jatek */
+        /* Kérjük be, melyik szótárat használjuk: 0=info, 1=magyar, 2=angol, 3=mentés betöltése */
         do {
             printf("Melyik szotart szeretned hasznalni? (0)info, (1)magyar, (2)angol, (3)mentes betoltese: ");
             if (scanf("%d", &dictChoice) != 1) {
@@ -56,7 +56,7 @@ int main() {
             }
 
             if (dictChoice == 0) {
-                /* show info and wait for Enter, then restart selection */
+                /* Megjelenítjük az információt és megvárjuk az Entert, majd újra kezdjük a választást */
                 print_info();
                 int c; while ((c = getchar()) != EOF && c != '\n'); /* flush leftover */
                 char tmp[8]; fgets(tmp, sizeof(tmp), stdin); /* wait for Enter */
@@ -74,7 +74,7 @@ int main() {
             } else if (dictChoice == 2) {
                 filename = "../szotar/angol.txt";
             } else if (dictChoice == 3) {
-                /* Load saved game */
+                /* Betöltés mentett játékból */
                 int _ch; while ((_ch = getchar()) != EOF && _ch != '\n'); /* flush */
                 char path[512];
                 printf("Add meg a betoltendo fajl eleresi utjat: ");
@@ -88,13 +88,13 @@ int main() {
                 Node *loaded_head = NULL;
                 int loaded_wordLen = 0;
                 if (kontrol_load_game(path, &loaded_head, &loaded_wordLen, &loaded_revealed, &init_case, &init_attempts, available, notavailable)) {
-                    /* success: store in temporary statics for use after loop */
+                    /* siker: tároljuk az ideiglenes statikus változókban a későbbi használathoz */
                     s_loaded_revealed = loaded_revealed;
                     s_loaded_head = loaded_head;
                     s_init_case = init_case;
                     s_init_attempts = init_attempts;
                     s_loaded_wordLen = loaded_wordLen;
-                    /* mark success by setting filename to sentinel */
+                    /* jelöljük a sikeres betöltést egy sentinel fájlnév használatával */
                     filename = "__LOADED__";
                 } else {
                     printf("Nem sikerult betolteni a fajlt.\n");
@@ -107,15 +107,15 @@ int main() {
             }
         } while (filename == NULL);
 
-        /* Ask for word length */
-        /* Megkeressük a fájlban szereplő leghosszabb szó hosszát, hogy kiírjuk a promptba */
+        /* Kérjük be a szó hosszát */
+    /* Megkeressük a fájlban szereplő leghosszabb szó hosszát a prompthoz */
             int maxWordLen = 0;
             char *revealed = NULL;
             int init_case = 0;
             int init_attempts = 3;
-            /* The sentinel filename "__LOADED__" indicates the previous block stored statics we can use. */
+            /* A sentinel fájlnév "__LOADED__" azt jelzi, hogy az előző blokkban tárolt statikus változókat használhatjuk. */
             if (filename && strcmp(filename, "__LOADED__") == 0) {
-                /* access the static temporaries we set earlier */
+                /* hozzáférés az előzőleg beállított statikus ideiglenes változókhoz */
                 head = s_loaded_head;
                 wordLen = s_loaded_wordLen;
                 revealed = s_loaded_revealed;
@@ -124,7 +124,7 @@ int main() {
                 filename = NULL; /* mark that we bypass loading from dictionary */
             }
 
-            /* Megkeressük a fájlban szereplő leghosszabb szó hosszát, hogy kiírjuk a promptba */
+            /* Megkeressük a fájlban szereplő leghosszabb szó hosszát a prompthoz */
             FILE *df = NULL;
             if (filename) df = fopen(filename, "r");
             if (df) {
@@ -138,9 +138,9 @@ int main() {
             }
 
             if (revealed == NULL) {
-                /* normal path: ask for word length */
+                /* Normál út: bekérjük a szó hosszát */
                 do {
-                    printf("Kerlek add meg a szo hosszat! (0 < %d): ", maxWordLen);
+                    printf("Kerlek add meg a szo hosszat! (1 < %d): ", maxWordLen);
                     if (scanf("%d", &wordLen) != 1) {
                         int c; while ((c = getchar()) != EOF && c != '\n');
                         wordLen = 0;
@@ -153,17 +153,17 @@ int main() {
                 init_case = 0; init_attempts = 3;
             }
 
-        /* Continue with the prepared `revealed` (either loaded or allocated above) */
+        /* Folytatás a előkészített `revealed` tömbbel (betöltött vagy fent allokált) */
         #ifdef _WIN32
         system("cls");
         #else
             system("clear");
         #endif
 
-        /* fogyasztjuk a scanf után maradt sortörést, hogy a fgets a tippelésnél rendben működjön */
+        /* Felszívjuk a scanf után maradt sortörést, hogy a fgets tippelésnél rendben működjön */
         int _ch; while ((_ch = getchar()) != EOF && _ch != '\n');
 
-        /* Start guess loop (moves display/input logic into tippeles.c) */
+        /* Indítjuk a tippelési ciklust (a megjelenítés/bemenet logika a tippeles.c-be került) */
         int res = guess_loop(&head, available, notavailable, wordLen, revealed, init_case, init_attempts);
 
         free(revealed);

@@ -4,7 +4,7 @@
 #include "kontrol.h"
 #include <ctype.h>
 
-/* Internal save helper: write a minimal snapshot to path. */
+/* Belső mentés segédfüggvény: egyszerű pillanatképet ír a megadott útvonalra. */
 static int kontrol_save_game(const char *path, Node *h, int wordLenLocal, char revealedLocal[], int current_case_local, int wordGuessAttemptsLocal, char availableLocal[], char notavailableLocal[]) {
     FILE *fp = fopen(path, "w");
     if (!fp) return 0;
@@ -23,14 +23,14 @@ static int kontrol_save_game(const char *path, Node *h, int wordLenLocal, char r
 int kontrol_command(char cmd, Node **head, int wordLen, char revealed[], int *current_case, int *wordGuessAttempts, char available[], char notavailable[]) {
     if (!head) return 0;
     if (cmd == '4') {
-        /* Ask user for desired save filename (basename only) */
+        /* Kérjük be a felhasználótól a mentés nevét (csak fájlnév, útvonal nélkül) */
         char name[128];
         printf("Adj meg egy fajlnevet a menteshez (kiterjesztes nelkul vagy .txt): ");
         if (!fgets(name, sizeof(name), stdin)) {
             printf("Mentes megszakitva\n");
             return 0;
         }
-        /* Trim newline and surrounding spaces */
+        /* Levágjuk a sortörést és a környező szóközöket */
         size_t ln = strlen(name);
         while (ln > 0 && (name[ln-1] == '\n' || name[ln-1] == '\r' || isspace((unsigned char)name[ln-1]))) { name[ln-1] = '\0'; ln--; }
         size_t start = 0; while (start < ln && isspace((unsigned char)name[start])) start++;
@@ -39,16 +39,16 @@ int kontrol_command(char cmd, Node **head, int wordLen, char revealed[], int *cu
         if (name[0] == '\0') {
             strcpy(name, "savegame.txt");
         } else {
-            /* sanitize: allow alnum, '-', '_', '.', else replace with '_' */
+            /* ellenőrzés: engedélyezzük az alfanumerikus, '-', '_', '.' karaktereket, egyébként '_' karakterre cseréljük */
             for (size_t i = 0; name[i]; ++i) {
                 unsigned char c = (unsigned char)name[i];
                 if (!(isalnum(c) || c == '-' || c == '_' || c == '.')) name[i] = '_';
             }
-            /* ensure .txt extension */
+            /* biztosítjuk a .txt kiterjesztést */
             if (strlen(name) < 4 || strcmp(name + strlen(name) - 4, ".txt") != 0) {
                 if (strlen(name) + 4 < sizeof(name)) strcat(name, ".txt");
                 else {
-                    /* fallback */
+                    /* visszaesés (alapértelmezett) */
                     strncpy(name + sizeof(name) - 8, ".txt", 5);
                 }
             }
@@ -75,11 +75,14 @@ int kontrol_load_game(const char *path, Node **head, int *wordLen, char **reveal
 
     int wl=0, cc=0, wga=0;
     if (fscanf(fp, "%d %d %d", &wl, &cc, &wga) != 3) { fclose(fp); return 0; }
+    /* fogyasztjuk a sor végét, hogy a következő fgets a következő sor elejét olvassa */
+    int _ch;
+    while ((_ch = fgetc(fp)) != EOF && _ch != '\n');
 
-    /* read next line (available) */
+    /* beolvassuk a következő sort (elérhető betűk) */
     char line[1024];
     if (!fgets(line, sizeof(line), fp)) { fclose(fp); return 0; }
-    /* strip newline */
+    /* eltávolítjuk a sortörést */
     line[strcspn(line, "\r\n")] = '\0';
     for (int i = 0; i < 26; ++i) {
         char ch = (i < (int)strlen(line)) ? line[i] : '-';
@@ -95,7 +98,7 @@ int kontrol_load_game(const char *path, Node **head, int *wordLen, char **reveal
 
     if (!fgets(line, sizeof(line), fp)) { fclose(fp); return 0; }
     line[strcspn(line, "\r\n")] = '\0';
-    /* revealed line length should be wl */
+    /* a revealed sor hossza wl kell legyen */
     char *rev = (char*)calloc((size_t)wl, 1);
     if (!rev) { fclose(fp); return 0; }
     for (int i = 0; i < wl; ++i) {
@@ -103,11 +106,11 @@ int kontrol_load_game(const char *path, Node **head, int *wordLen, char **reveal
         rev[i] = (ch == '-') ? 0 : ch;
     }
 
-    /* free existing head if any */
+    /* felszabadítjuk a meglévő listát, ha van */
     if (*head) freeList(*head);
     *head = NULL;
 
-    /* read remaining lines as words */
+    /* a maradék sorokat szavakként olvassuk be */
     while (fgets(line, sizeof(line), fp)) {
         line[strcspn(line, "\r\n")] = '\0';
         if (line[0] == '\0') continue;

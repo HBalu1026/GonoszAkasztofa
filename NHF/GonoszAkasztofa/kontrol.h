@@ -3,8 +3,9 @@
 
 #include "lista.h"
 
-/* Process a single-character control command during guessing.
- * Returns: 0 = continue game, 1 = restart requested, 2 = exit requested. */
+/* Feldolgoz egy egykarakteres vezérlőparancsot tippelés közben.
+ * Visszatérési értékek: 0 -> folytatás, 1 -> újrajátszás, 2 -> kilépés
+ */
 int kontrol_command(char cmd,
                     Node **head,
                     int wordLen,
@@ -14,9 +15,10 @@ int kontrol_command(char cmd,
                     char available[],
                     char notavailable[]);
 
-/* Load a saved game from path. On success, fills *head (allocated), *wordLen,
- * *revealed (allocated, caller must free), *current_case, *wordGuessAttempts,
- * available and notavailable arrays. Returns 1 on success, 0 on failure. */
+/* Betölt egy mentett játékot a megadott útvonalról. Siker esetén feltölti *head-et (allokált), *wordLen-et,
+ * *revealed-et (allokált, a hívónak kell felszabadítania), *current_case-et, *wordGuessAttempts-et,
+ * valamint az available és notavailable tömböket. Siker esetén 1-et, sikertelenség esetén 0-t ad vissza.
+ */
 int kontrol_load_game(const char *path, Node **head, int *wordLen, char **revealed, int *current_case, int *wordGuessAttempts, char available[], char notavailable[]);
 
 #endif /* KONTROL_H */

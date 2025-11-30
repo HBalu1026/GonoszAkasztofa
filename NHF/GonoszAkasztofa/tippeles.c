@@ -35,7 +35,7 @@ static void print_random_solution(Node *h) {
 int guess_loop(Node **head, char available[], char notavailable[], int wordLen, char revealed[], int init_case, int init_wordGuessAttempts) {
     if (head == NULL) return 0;
 
-    /* seed random for solution reveal */
+    /* Inicializáljuk a véletlenszám-generátort a megoldás véletlenszerű kiválasztásához */
     srand((unsigned)time(NULL));
 
     int current_case = init_case; /* kezdő eset: use init_case */
@@ -109,7 +109,7 @@ int guess_loop(Node **head, char available[], char notavailable[], int wordLen, 
             while (end < len && !isspace((unsigned char)line[end]) && line[end] != '\0' && line[end] != '\n') end++;
             int tokenLen = end - start;
 
-            /* Special single-digit commands: 4=save, 5=restart, 9=exit */
+            /* Speciális egyjegyű parancsok: 4=mentés, 5=újrajátszás, 9=kilépés */
             if (tokenLen == 1) {
                 char cmdch = line[start];
                 if (cmdch == '4' || cmdch == '5' || cmdch == '9') {
@@ -121,19 +121,19 @@ int guess_loop(Node **head, char available[], char notavailable[], int wordLen, 
                 }
             }
 
-            /* Full-word guess */
+            /* Teljes szó tippelése */
             if (tokenLen == wordLen) {
-                /* Extract token and lowercase it */
+                /* Kivesszük a tokent és kisbetűssé alakítjuk */
                 char token[256];
                 for (int i = 0; i < tokenLen; ++i) token[i] = tolower((unsigned char)line[start + i]);
                 token[tokenLen] = '\0';
 
-                /* Count nodes and check existence */
+                /* Megszámoljuk a lista elemeit és ellenőrizzük, hogy a szó szerepel-e */
                 int nodeCount = 0;
                 int found = 0;
                 for (Node *n = *head; n != NULL; n = n->next) {
                     nodeCount++;
-                    /* case-insensitive compare */
+                    /* kis/nagybetűtől független összehasonlítás */
                     int equal = 1;
                     for (int k = 0; k < tokenLen; ++k) {
                         char a = tolower((unsigned char)n->word[k]);
@@ -143,29 +143,30 @@ int guess_loop(Node **head, char available[], char notavailable[], int wordLen, 
                     if (equal && (int)strlen(n->word) == tokenLen) { found = 1; }
                 }
 
-                /* If the list already contains only that word -> win */
+                /* Ha a lista már csak azt a szót tartalmazza -> győzelem */
                 if (nodeCount == 1 && found) {
                     clear_console();
                     printf("Gratulalok, nyertel!\n");
                     while (1) {
-                        printf("Uj jatek (1) / kilepes (2): ");
+                        printf("Valassz: (5) ujratoltes / (9) kilepes: ");
                         char buf[32];
                         if (!fgets(buf, sizeof(buf), stdin)) return 2;
                         int choice = atoi(buf);
-                        if (choice == 1) return 1;
+                        if (choice == 5) return 1; /* reload */
+                        if (choice == 9) return 2; /* exit */
                         printf("Ervenytelen valasztas.\n");
                     }
                 }
 
-                /* Otherwise this is an incorrect full-word guess: remove it from candidates if present,
-                   decrement attempts and possibly trigger auto-lose */
-                printf("Incorrect guess\n");
+                     /* Ellenkező esetben ez egy hibás teljes-szó tipp: eltávolítjuk a jelöltek közül ha jelen van,
+                         csökkentjük a próbálkozások számát, és szükség esetén automatikus veszteséget okozunk */
+                     printf("Helytelen tipp\n");
                 if (found) {
                     removeExactWord(head, token);
                 }
                 wordGuessAttempts--;
                 if (wordGuessAttempts <= 0) {
-                    /* Auto-lose */
+                        /* Automatikus vereség */
                     int max_case = get_akasztofa_max_case();
                     int final_case = (max_case > 0) ? (max_case - 1) : 0;
                     clear_console();
@@ -173,22 +174,22 @@ int guess_loop(Node **head, char available[], char notavailable[], int wordLen, 
                     print_random_solution(*head);
                     print_akasztofa_case(final_case);
                     while (1) {
-                        printf("Uj jatek (1) / kilepes (2): ");
+                        printf("Valassz: (5) ujratoltes / (9) kilepes: ");
                         char buf[32];
                         if (!fgets(buf, sizeof(buf), stdin)) return 2;
                         int choice = atoi(buf);
-                        if (choice == 1) return 1;
-                        if (choice == 2) return 2;
+                        if (choice == 5) return 1; /* reload */
+                        if (choice == 9) return 2; /* exit */
                         printf("Ervenytelen valasztas.\n");
                     }
                 }
 
-                /* Continue main loop after processing full-word guess */
+                /* Folytatjuk a fő ciklust a teljes-szó tipp feldolgozása után */
                 gotLetter = 0;
                 break; /* go to top of while(1) outer loop */
             }
 
-            /* Single-letter guess handling */
+            /* Egybetűs tipp feldolgozása */
             if (tokenLen == 1) {
                 guess = (char)tolower((unsigned char)line[start]);
                 int valid = 0;
@@ -208,7 +209,7 @@ int guess_loop(Node **head, char available[], char notavailable[], int wordLen, 
                 break;
             }
 
-            /* Any other token length is invalid */
+            /* Minden egyéb token-hossz érvénytelen */
             printf("Ervenytelen bemenet. Adj meg egy betut vagy pontosan %d betu szot.\n", wordLen);
             continue;
         }
@@ -255,12 +256,12 @@ int guess_loop(Node **head, char available[], char notavailable[], int wordLen, 
 
                 /* Final case printed: kérdezzük meg a játékos döntését */
                 while (1) {
-                    printf("Uj jatek (1) / kilepes (2): ");
+                    printf("Valassz: (5) ujratoltes / (9) kilepes: ");
                     char buf[32];
                     if (!fgets(buf, sizeof(buf), stdin)) return 2;
                     int choice = atoi(buf);
-                    if (choice == 1) return 1; /* restart */
-                    if (choice == 2) return 2; /* exit */
+                    if (choice == 5) return 1; /* reload */
+                    if (choice == 9) return 2; /* exit */
                     printf("Ervenytelen valasztas.\n");
                 }
             }
@@ -276,12 +277,12 @@ int guess_loop(Node **head, char available[], char notavailable[], int wordLen, 
             printf("Gratulalok, nyertel!\n");
             /* Kérdezzük meg a játékos döntését ugyanúgy, mint a veszteség esetén */
             while (1) {
-                printf("Uj jatek (1) / kilepes (2): ");
+                printf("Valassz: (5) ujratoltes / (9) kilepes: ");
                 char buf[32];
                 if (!fgets(buf, sizeof(buf), stdin)) return 2;
                 int choice = atoi(buf);
-                if (choice == 1) return 1; /* restart */
-                if (choice == 2) return 2; /* exit */
+                if (choice == 5) return 1; /* reload */
+                if (choice == 9) return 2; /* exit */
                 printf("Ervenytelen valasztas.\n");
             }
         }

@@ -59,9 +59,9 @@ void removeWordsContainingChar(Node **head, char ch) {
 
     Node *current = *head;
     Node *prev = NULL;
-    /* Use case-insensitive comparison: remove nodes where any character
-       in the word matches `ch` ignoring case. */
-    char target = (char)tolower((unsigned char)ch);
+     /* Kis/nagybetűtől független összehasonlítás: eltávolítjuk azokat a csomópontokat,
+         amelyek bármely karaktere megegyezik `ch`-val, figyelmen kívül hagyva a kis/nagybetűt. */
+     char target = (char)tolower((unsigned char)ch);
 
     while (current != NULL) {
         int found = 0;
@@ -247,7 +247,7 @@ void filterWordsByGuess(Node **head, char ch, int wordLen, char revealed[]) {
 void removeExactWord(Node **head, const char *word) {
     if (head == NULL || *head == NULL || word == NULL) return;
 
-    /* prepare lowercase target */
+    /* előkészítjük a kisbetűs célt (target) */
     size_t wlen = strlen(word);
     char *target = (char*)malloc(wlen + 1);
     if (!target) return;
@@ -261,7 +261,7 @@ void removeExactWord(Node **head, const char *word) {
         if (cur->word != NULL) {
             size_t len = strlen(cur->word);
             if (len == wlen) {
-                /* compare case-insensitive */
+                /* kis/nagybetűtől független összehasonlítás */
                 match = 1;
                 for (size_t i = 0; i < wlen; ++i) {
                     if ((char)tolower((unsigned char)cur->word[i]) != target[i]) { match = 0; break; }

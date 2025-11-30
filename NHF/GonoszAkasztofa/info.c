@@ -13,7 +13,7 @@ static void clear_console(void) {
 
 void print_info(void) {
     clear_console();
-    /* Minimal info output; adjust as needed */
+    /* Rövid információs szöveg; szükség szerint módosítható */
     printf("info\n");
     printf("---\n");
     printf("Aarancsok:\n"
