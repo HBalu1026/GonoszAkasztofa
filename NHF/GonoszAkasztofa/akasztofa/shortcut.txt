@@ -1,0 +1,1 @@
+gcc akasztofaAscii.c filekezeles.c info.c kontrol.c lista.c main.c tippeles.c
