@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "info.h"
+#include "debugmalloc.h"
 
 static void clear_console(void) {
 #ifdef _WIN32

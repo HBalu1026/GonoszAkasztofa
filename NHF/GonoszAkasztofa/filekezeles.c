@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "filekezeles.h"
+#include "debugmalloc.h"
 
 void loadWordsFromFile(Node **head, const char *filename, int wordLen) {
     FILE *file = fopen(filename, "r");

@@ -7,6 +7,7 @@
 #include "kontrol.h"
 #include <string.h>
 #include <ctype.h>
+#include "debugmalloc.h"
 
 /* Ideiglenes változók, amelyeket mentett játék betöltésekor használunk a fő ciklus indítása előtt */
 static char *s_loaded_revealed = NULL;

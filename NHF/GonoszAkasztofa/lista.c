@@ -3,6 +3,7 @@
 #include <string.h>
 #include <ctype.h>
 #include "lista.h"
+#include "debugmalloc.h"
 
 Node* createNode(const char *word) {
     Node *newNode = (Node*)malloc(sizeof(Node));

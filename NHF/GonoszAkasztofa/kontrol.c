@@ -3,6 +3,7 @@
 #include <string.h>
 #include "kontrol.h"
 #include <ctype.h>
+#include "debugmalloc.h"
 
 /* Belső mentés segédfüggvény: egyszerű pillanatképet ír a megadott útvonalra. */
 static int kontrol_save_game(const char *path, Node *h, int wordLenLocal, char revealedLocal[], int current_case_local, int wordGuessAttemptsLocal, char availableLocal[], char notavailableLocal[]) {
