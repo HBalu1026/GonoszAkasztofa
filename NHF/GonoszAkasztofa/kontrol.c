@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "kontrol.h"
+#include <ctype.h>
 
 /* Internal save helper: write a minimal snapshot to path. */
 static int kontrol_save_game(const char *path, Node *h, int wordLenLocal, char revealedLocal[], int current_case_local, int wordGuessAttemptsLocal, char availableLocal[], char notavailableLocal[]) {
@@ -22,7 +23,39 @@ static int kontrol_save_game(const char *path, Node *h, int wordLenLocal, char r
 int kontrol_command(char cmd, Node **head, int wordLen, char revealed[], int *current_case, int *wordGuessAttempts, char available[], char notavailable[]) {
     if (!head) return 0;
     if (cmd == '4') {
-        const char *savepath = "../szotar/savegame.txt";
+        /* Ask user for desired save filename (basename only) */
+        char name[128];
+        printf("Adj meg egy fajlnevet a menteshez (kiterjesztes nelkul vagy .txt): ");
+        if (!fgets(name, sizeof(name), stdin)) {
+            printf("Mentes megszakitva\n");
+            return 0;
+        }
+        /* Trim newline and surrounding spaces */
+        size_t ln = strlen(name);
+        while (ln > 0 && (name[ln-1] == '\n' || name[ln-1] == '\r' || isspace((unsigned char)name[ln-1]))) { name[ln-1] = '\0'; ln--; }
+        size_t start = 0; while (start < ln && isspace((unsigned char)name[start])) start++;
+        if (start > 0) memmove(name, name + start, ln - start + 1);
+
+        if (name[0] == '\0') {
+            strcpy(name, "savegame.txt");
+        } else {
+            /* sanitize: allow alnum, '-', '_', '.', else replace with '_' */
+            for (size_t i = 0; name[i]; ++i) {
+                unsigned char c = (unsigned char)name[i];
+                if (!(isalnum(c) || c == '-' || c == '_' || c == '.')) name[i] = '_';
+            }
+            /* ensure .txt extension */
+            if (strlen(name) < 4 || strcmp(name + strlen(name) - 4, ".txt") != 0) {
+                if (strlen(name) + 4 < sizeof(name)) strcat(name, ".txt");
+                else {
+                    /* fallback */
+                    strncpy(name + sizeof(name) - 8, ".txt", 5);
+                }
+            }
+        }
+
+        char savepath[256];
+        snprintf(savepath, sizeof(savepath), "..\\szotar\\%s", name);
         if (kontrol_save_game(savepath, *head, wordLen, revealed, *current_case, *wordGuessAttempts, available, notavailable)) {
             printf("Jatekallas elmentve: %s\n", savepath);
         } else {
@@ -33,4 +66,59 @@ int kontrol_command(char cmd, Node **head, int wordLen, char revealed[], int *cu
     if (cmd == '5') return 1; /* restart */
     if (cmd == '9') return 2; /* exit */
     return 0;
+}
+
+int kontrol_load_game(const char *path, Node **head, int *wordLen, char **revealed, int *current_case, int *wordGuessAttempts, char available[], char notavailable[]) {
+    if (!path || !head || !wordLen || !revealed || !current_case || !wordGuessAttempts) return 0;
+    FILE *fp = fopen(path, "r");
+    if (!fp) return 0;
+
+    int wl=0, cc=0, wga=0;
+    if (fscanf(fp, "%d %d %d", &wl, &cc, &wga) != 3) { fclose(fp); return 0; }
+
+    /* read next line (available) */
+    char line[1024];
+    if (!fgets(line, sizeof(line), fp)) { fclose(fp); return 0; }
+    /* strip newline */
+    line[strcspn(line, "\r\n")] = '\0';
+    for (int i = 0; i < 26; ++i) {
+        char ch = (i < (int)strlen(line)) ? line[i] : '-';
+        available[i] = (ch == '-') ? 0 : ch;
+    }
+
+    if (!fgets(line, sizeof(line), fp)) { fclose(fp); return 0; }
+    line[strcspn(line, "\r\n")] = '\0';
+    for (int i = 0; i < 26; ++i) {
+        char ch = (i < (int)strlen(line)) ? line[i] : '-';
+        notavailable[i] = (ch == '-') ? 0 : ch;
+    }
+
+    if (!fgets(line, sizeof(line), fp)) { fclose(fp); return 0; }
+    line[strcspn(line, "\r\n")] = '\0';
+    /* revealed line length should be wl */
+    char *rev = (char*)calloc((size_t)wl, 1);
+    if (!rev) { fclose(fp); return 0; }
+    for (int i = 0; i < wl; ++i) {
+        char ch = (i < (int)strlen(line)) ? line[i] : '-';
+        rev[i] = (ch == '-') ? 0 : ch;
+    }
+
+    /* free existing head if any */
+    if (*head) freeList(*head);
+    *head = NULL;
+
+    /* read remaining lines as words */
+    while (fgets(line, sizeof(line), fp)) {
+        line[strcspn(line, "\r\n")] = '\0';
+        if (line[0] == '\0') continue;
+        append(head, line);
+    }
+
+    fclose(fp);
+
+    *wordLen = wl;
+    *revealed = rev;
+    *current_case = cc;
+    *wordGuessAttempts = wga;
+    return 1;
 }

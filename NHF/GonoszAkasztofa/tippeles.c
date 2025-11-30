@@ -32,14 +32,14 @@ static void print_random_solution(Node *h) {
 
 
 
-int guess_loop(Node **head, char available[], char notavailable[], int wordLen, char revealed[]) {
+int guess_loop(Node **head, char available[], char notavailable[], int wordLen, char revealed[], int init_case, int init_wordGuessAttempts) {
     if (head == NULL) return 0;
 
     /* seed random for solution reveal */
     srand((unsigned)time(NULL));
 
-    int current_case = 0; /* kezdő eset: 0 */
-    int wordGuessAttempts = 3; /* full-word guesses allowed */
+    int current_case = init_case; /* kezdő eset: use init_case */
+    int wordGuessAttempts = init_wordGuessAttempts; /* full-word guesses allowed */
 
     
 
