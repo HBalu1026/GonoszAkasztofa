@@ -2,9 +2,13 @@
 #include <stdlib.h>
 #include <string.h>
 #include <ctype.h>
+#include <time.h>
 #include "lista.h"
 #include "tippeles.h"
 #include "akasztofaAscii.h"
+#include "kontrol.h"
+
+#include <stdint.h>
 
 void clear_console(void) {
 #ifdef _WIN32
@@ -14,11 +18,30 @@ void clear_console(void) {
 #endif
 }
 
+/* Nyomtat egy random szot a jelenlegi jelolt listabol (ha van) */
+static void print_random_solution(Node *h) {
+    if (h == NULL) return;
+    int count = 0;
+    for (Node *n = h; n != NULL; n = n->next) count++;
+    if (count == 0) return;
+    int idx = rand() % count;
+    Node *n = h;
+    for (int i = 0; i < idx; ++i) n = n->next;
+    if (n && n->word) printf("A megoldas: %s-volt\n", n->word);
+}
+
+
+
 int guess_loop(Node **head, char available[], char notavailable[], int wordLen, char revealed[]) {
     if (head == NULL) return 0;
 
+    /* seed random for solution reveal */
+    srand((unsigned)time(NULL));
+
     int current_case = 0; /* kezdő eset: 0 */
     int wordGuessAttempts = 3; /* full-word guesses allowed */
+
+    
 
     while (1) {
         /* Elérhető betűk kiírása */
@@ -55,6 +78,7 @@ int guess_loop(Node **head, char available[], char notavailable[], int wordLen, 
                    majd magát a végső ábrát */
                 clear_console();
                 printf("Vesztettel\n");
+                print_random_solution(*head);
                 print_akasztofa_case(current_case);
             } else {
                 print_akasztofa_case(current_case);
@@ -84,6 +108,18 @@ int guess_loop(Node **head, char available[], char notavailable[], int wordLen, 
             int end = start;
             while (end < len && !isspace((unsigned char)line[end]) && line[end] != '\0' && line[end] != '\n') end++;
             int tokenLen = end - start;
+
+            /* Special single-digit commands: 4=save, 5=restart, 9=exit */
+            if (tokenLen == 1) {
+                char cmdch = line[start];
+                if (cmdch == '4' || cmdch == '5' || cmdch == '9') {
+                    int cmdRes = kontrol_command(cmdch, head, wordLen, revealed, &current_case, &wordGuessAttempts, available, notavailable);
+                    if (cmdRes == 1) return 1; /* restart */
+                    if (cmdRes == 2) return 2; /* exit */
+                    /* cmdRes == 0 -> saved or ignored, continue input loop */
+                    if (cmdch == '4') continue;
+                }
+            }
 
             /* Full-word guess */
             if (tokenLen == wordLen) {
@@ -117,7 +153,6 @@ int guess_loop(Node **head, char available[], char notavailable[], int wordLen, 
                         if (!fgets(buf, sizeof(buf), stdin)) return 2;
                         int choice = atoi(buf);
                         if (choice == 1) return 1;
-                        if (choice == 2) return 2;
                         printf("Ervenytelen valasztas.\n");
                     }
                 }
@@ -135,6 +170,7 @@ int guess_loop(Node **head, char available[], char notavailable[], int wordLen, 
                     int final_case = (max_case > 0) ? (max_case - 1) : 0;
                     clear_console();
                     printf("Vesztettel\n");
+                    print_random_solution(*head);
                     print_akasztofa_case(final_case);
                     while (1) {
                         printf("Uj jatek (1) / kilepes (2): ");
@@ -214,6 +250,7 @@ int guess_loop(Node **head, char available[], char notavailable[], int wordLen, 
             if (current_case == max_case - 1 && max_case > 0) {
                 clear_console();
                 printf("Vesztettel\n");
+                print_random_solution(*head);
                 print_akasztofa_case(current_case);
 
                 /* Final case printed: kérdezzük meg a játékos döntését */

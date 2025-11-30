@@ -3,6 +3,7 @@
 #include "lista.h"
 #include "filekezeles.h"
 #include "tippeles.h"
+#include "info.h"
 #include <string.h>
 #include <ctype.h>
 
@@ -36,14 +37,30 @@ int main() {
                               'n','o','p','q','r','s','t','u','v','w','x','y','z'};
         char notavailable[26] = {0};
 
-        /* Ask for dictionary choice: 1=magyar, 2=angol */
+        /* Ask for dictionary choice: 0=info, 1=magyar, 2=angol */
         do {
-            printf("Melyik szotart szeretned hasznalni? (1)magyar, (2)angol: ");
+            printf("Melyik szotart szeretned hasznalni? (0)info, (1)magyar, (2)angol: ");
             if (scanf("%d", &dictChoice) != 1) {
                 int c; while ((c = getchar()) != EOF && c != '\n');
-                dictChoice = 0;
+                printf("Ervenytelen bemenet. Probald ujra.\n");
+                dictChoice = -1;
                 continue;
             }
+
+            if (dictChoice == 0) {
+                /* show info and wait for Enter, then restart selection */
+                print_info();
+                int c; while ((c = getchar()) != EOF && c != '\n'); /* flush leftover */
+                char tmp[8]; fgets(tmp, sizeof(tmp), stdin); /* wait for Enter */
+                #ifdef _WIN32
+                    system("cls");
+                #else
+                    system("clear");
+                #endif
+                filename = NULL;
+                continue;
+            }
+
             if (dictChoice == 1) {
                 filename = "../szotar/magyar_ascii.txt";
             } else if (dictChoice == 2) {
