@@ -113,7 +113,7 @@ void print_akasztofa_case(int n) {
     /* Kiírjuk a hibák számát (n 0-al kezdődik), majd a blokk tartalmát.
        Ha a blokk egy fejlécsorral (#...) kezdődik, azt kihagyjuk, mert
        a saját "Hibák száma: n" sort írjuk helyette. */
-    printf("Hibak szama: %d\n\n", n);
+    printf("Hibak szama: %d/11\n\n", n);
     char *blk = headers[n];
     if (blk == NULL) return;
     char *p = blk;

@@ -243,3 +243,48 @@ void filterWordsByGuess(Node **head, char ch, int wordLen, char revealed[]) {
         c = nx;
     }
 }
+
+void removeExactWord(Node **head, const char *word) {
+    if (head == NULL || *head == NULL || word == NULL) return;
+
+    /* prepare lowercase target */
+    size_t wlen = strlen(word);
+    char *target = (char*)malloc(wlen + 1);
+    if (!target) return;
+    for (size_t i = 0; i < wlen; ++i) target[i] = (char)tolower((unsigned char)word[i]);
+    target[wlen] = '\0';
+
+    Node *cur = *head;
+    Node *prev = NULL;
+    while (cur != NULL) {
+        int match = 0;
+        if (cur->word != NULL) {
+            size_t len = strlen(cur->word);
+            if (len == wlen) {
+                /* compare case-insensitive */
+                match = 1;
+                for (size_t i = 0; i < wlen; ++i) {
+                    if ((char)tolower((unsigned char)cur->word[i]) != target[i]) { match = 0; break; }
+                }
+            }
+        }
+
+        if (match) {
+            Node *toDelete = cur;
+            if (prev == NULL) {
+                *head = cur->next;
+                cur = *head;
+            } else {
+                prev->next = cur->next;
+                cur = prev->next;
+            }
+            free(toDelete->word);
+            free(toDelete);
+        } else {
+            prev = cur;
+            cur = cur->next;
+        }
+    }
+
+    free(target);
+}

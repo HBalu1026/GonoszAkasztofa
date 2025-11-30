@@ -18,6 +18,7 @@ int guess_loop(Node **head, char available[], char notavailable[], int wordLen, 
     if (head == NULL) return 0;
 
     int current_case = 0; /* kezdő eset: 0 */
+    int wordGuessAttempts = 3; /* full-word guesses allowed */
 
     while (1) {
         /* Elérhető betűk kiírása */
@@ -43,6 +44,9 @@ int guess_loop(Node **head, char available[], char notavailable[], int wordLen, 
         }
         printf("\n\n");
 
+        /* Teljes-szo tippelesek szamlaloja (megjelenik a '_' sor alatt, az akasztofa elott) */
+        printf("Szo tippelesi lehetoseg: %d/3\n\n", wordGuessAttempts);
+
         /* Az aktuális akasztófa eset kiírása a '_' sor alá */
         {
             int max_case = get_akasztofa_max_case();
@@ -57,59 +61,121 @@ int guess_loop(Node **head, char available[], char notavailable[], int wordLen, 
             }
         }
 
-        /* --- Betű bekérése --- */
+        /* --- Bemenet bekérése: lehet egy betű vagy teljes szó (wordLen hosszú) --- */
         char guess;
-        int valid = 0;
+        int gotLetter = 0;
 
-        do {
-            char line[128];
-            printf("Adj meg egy betut az elerheto listabol: ");
-
+        while (1) {
+            char line[256];
+            printf("Adj meg egy betut az elerheto listabol, vagy tippelj teljes szot (%d betu): ", wordLen);
             if (!fgets(line, sizeof(line), stdin)) {
                 /* EOF or read error */
-                break;
+                return 2;
             }
 
-            /* Find first non-space character */
             int len = (int)strlen(line);
             int start = 0;
             while (start < len && isspace((unsigned char)line[start])) start++;
             if (start >= len) {
-                /* Empty line (only whitespace), ask again */
-                printf("Ures bemenet. Kerlek egy karaktert adj meg.\n");
+                printf("Ures bemenet. Probald ujra.\n");
                 continue;
             }
 
-            /* Find next non-space after the first character */
-            int next = start + 1;
-            while (next < len && isspace((unsigned char)line[next])) next++;
+            int end = start;
+            while (end < len && !isspace((unsigned char)line[end]) && line[end] != '\0' && line[end] != '\n') end++;
+            int tokenLen = end - start;
 
-            if (next < len && line[next] != '\0' && line[next] != '\n') {
-                /* More than one non-space character provided */
-                printf("Kerlek egyszerre csak egy karaktert adj meg.\n");
-                continue;
-            }
+            /* Full-word guess */
+            if (tokenLen == wordLen) {
+                /* Extract token and lowercase it */
+                char token[256];
+                for (int i = 0; i < tokenLen; ++i) token[i] = tolower((unsigned char)line[start + i]);
+                token[tokenLen] = '\0';
 
-            guess = (char)line[start];
-            guess = tolower((unsigned char)guess);
-
-            /* Ellenőrzés */
-            for (int i = 0; i < 26; i++) {
-                if (available[i] == guess) {
-                    valid = 1;
-
-                    /* Áthelyezés a már tippelt listába */
-                    notavailable[i] = guess;
-                    available[i] = 0;
-                    break;
+                /* Count nodes and check existence */
+                int nodeCount = 0;
+                int found = 0;
+                for (Node *n = *head; n != NULL; n = n->next) {
+                    nodeCount++;
+                    /* case-insensitive compare */
+                    int equal = 1;
+                    for (int k = 0; k < tokenLen; ++k) {
+                        char a = tolower((unsigned char)n->word[k]);
+                        char b = token[k];
+                        if (a != b) { equal = 0; break; }
+                    }
+                    if (equal && (int)strlen(n->word) == tokenLen) { found = 1; }
                 }
+
+                /* If the list already contains only that word -> win */
+                if (nodeCount == 1 && found) {
+                    clear_console();
+                    printf("Gratulalok, nyertel!\n");
+                    while (1) {
+                        printf("Uj jatek (1) / kilepes (2): ");
+                        char buf[32];
+                        if (!fgets(buf, sizeof(buf), stdin)) return 2;
+                        int choice = atoi(buf);
+                        if (choice == 1) return 1;
+                        if (choice == 2) return 2;
+                        printf("Ervenytelen valasztas.\n");
+                    }
+                }
+
+                /* Otherwise this is an incorrect full-word guess: remove it from candidates if present,
+                   decrement attempts and possibly trigger auto-lose */
+                printf("Incorrect guess\n");
+                if (found) {
+                    removeExactWord(head, token);
+                }
+                wordGuessAttempts--;
+                if (wordGuessAttempts <= 0) {
+                    /* Auto-lose */
+                    int max_case = get_akasztofa_max_case();
+                    int final_case = (max_case > 0) ? (max_case - 1) : 0;
+                    clear_console();
+                    printf("Vesztettel\n");
+                    print_akasztofa_case(final_case);
+                    while (1) {
+                        printf("Uj jatek (1) / kilepes (2): ");
+                        char buf[32];
+                        if (!fgets(buf, sizeof(buf), stdin)) return 2;
+                        int choice = atoi(buf);
+                        if (choice == 1) return 1;
+                        if (choice == 2) return 2;
+                        printf("Ervenytelen valasztas.\n");
+                    }
+                }
+
+                /* Continue main loop after processing full-word guess */
+                gotLetter = 0;
+                break; /* go to top of while(1) outer loop */
             }
 
-            if (!valid) {
-                printf("Ez a betu nem elerheto. Probald ujra!\n");
+            /* Single-letter guess handling */
+            if (tokenLen == 1) {
+                guess = (char)tolower((unsigned char)line[start]);
+                int valid = 0;
+                for (int i = 0; i < 26; i++) {
+                    if (available[i] == guess) {
+                        valid = 1;
+                        notavailable[i] = guess;
+                        available[i] = 0;
+                        break;
+                    }
+                }
+                if (!valid) {
+                    printf("Ez a betu nem elerheto. Probald ujra!\n");
+                    continue;
+                }
+                gotLetter = 1;
+                break;
             }
 
-        } while (!valid);
+            /* Any other token length is invalid */
+            printf("Ervenytelen bemenet. Adj meg egy betut vagy pontosan %d betu szot.\n", wordLen);
+            continue;
+        }
 
         /* Konzol törlése újra */
         clear_console();
